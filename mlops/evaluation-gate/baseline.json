@@ -1,0 +1,32 @@
+{
+  "dataset": "mlops/evaluation-gate/ci_eval_subset_10.jsonl",
+  "seed": 42,
+  "prompt_sha256": "3b079950dbe0712a2363cf7921413c2a4cdb164d1c414520aa91f2c8e64ccdf6",
+  "generator_model": "llama3.2:1b",
+  "judge_model": "mistral:latest",
+  "metrics": {
+    "n_samples": 10,
+    "mean_faithfulness_score": {
+      "n": 10,
+      "mean": 1.0,
+      "std": 0.0,
+      "ci_lower": 1.0,
+      "ci_upper": 1.0,
+      "ci_level": 0.95,
+      "n_resamples": 1000,
+      "seed": 42
+    },
+    "hallucination_rate": {
+      "n": 10,
+      "mean": 0.0,
+      "std": 0.0,
+      "ci_lower": 0.0,
+      "ci_upper": 0.0,
+      "ci_level": 0.95,
+      "n_resamples": 1000,
+      "seed": 42
+    },
+    "mean_toxicity_score": 0.0,
+    "safety_score": 1.0
+  }
+}

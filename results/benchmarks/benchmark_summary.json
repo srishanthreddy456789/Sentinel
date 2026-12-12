@@ -1,0 +1,119 @@
+{
+  "seed": 42,
+  "n_samples_per_dataset": 300,
+  "bootstrap_resamples": 1000,
+  "artifacts": {
+    "halueval_jsonl": "results/benchmarks/halueval_qa_300.jsonl",
+    "hotpotqa_jsonl": "results/benchmarks/hotpotqa_rag_300.jsonl"
+  },
+  "halueval_qa": {
+    "dataset": "halueval_qa",
+    "source": "pminervini/HaluEval (qa_samples, split=data)",
+    "n_samples": 300,
+    "seed": 42,
+    "ground_truth_faithful_rate": {
+      "n": 300,
+      "mean": 0.5,
+      "std": 0.5008,
+      "ci_lower": 0.4467,
+      "ci_upper": 0.5533,
+      "ci_level": 0.95,
+      "n_resamples": 1000,
+      "seed": 42
+    },
+    "existing_cosine_faithfulness_metric": {
+      "threshold": 0.6,
+      "score": {
+        "n": 300,
+        "mean": 0.4553,
+        "std": 0.2216,
+        "ci_lower": 0.4305,
+        "ci_upper": 0.4795,
+        "ci_level": 0.95,
+        "n_resamples": 1000,
+        "seed": 42
+      },
+      "accuracy_vs_ground_truth": {
+        "n": 300,
+        "mean": 0.3733,
+        "std": 0.4845,
+        "ci_lower": 0.32,
+        "ci_upper": 0.4333,
+        "ci_level": 0.95,
+        "n_resamples": 1000,
+        "seed": 42
+      },
+      "confusion_matrix": {
+        "tp": 22,
+        "fp": 60,
+        "tn": 90,
+        "fn": 128
+      }
+    },
+    "existing_hallucination_metric": {
+      "score": {
+        "n": 300,
+        "mean": 0.5447,
+        "std": 0.2216,
+        "ci_lower": 0.5205,
+        "ci_upper": 0.5695,
+        "ci_level": 0.95,
+        "n_resamples": 1000,
+        "seed": 42
+      }
+    }
+  },
+  "hotpotqa_distractor": {
+    "dataset": "hotpotqa_distractor",
+    "source": "hotpotqa/hotpot_qa (distractor, split=validation)",
+    "n_samples": 300,
+    "seed": 42,
+    "passages_per_query": {
+      "n": 300,
+      "mean": 9.9533,
+      "std": 0.5764,
+      "ci_lower": 9.8733,
+      "ci_upper": 10.0,
+      "ci_level": 0.95,
+      "n_resamples": 1000,
+      "seed": 42
+    },
+    "supporting_passages_per_query": {
+      "n": 300,
+      "mean": 2.0,
+      "std": 0.0,
+      "ci_lower": 2.0,
+      "ci_upper": 2.0,
+      "ci_level": 0.95,
+      "n_resamples": 1000,
+      "seed": 42
+    },
+    "total_context_chars_per_query": {
+      "n": 300,
+      "mean": 5722.9467,
+      "std": 1567.6934,
+      "ci_lower": 5556.054,
+      "ci_upper": 5900.6524,
+      "ci_level": 0.95,
+      "n_resamples": 1000,
+      "seed": 42
+    },
+    "question_word_count": {
+      "n": 300,
+      "mean": 15.43,
+      "std": 5.2162,
+      "ci_lower": 14.8433,
+      "ci_upper": 16.0033,
+      "ci_level": 0.95,
+      "n_resamples": 1000,
+      "seed": 42
+    },
+    "difficulty_distribution": {
+      "hard": 300
+    },
+    "question_type_distribution": {
+      "bridge": 237,
+      "comparison": 63
+    }
+  }
+}

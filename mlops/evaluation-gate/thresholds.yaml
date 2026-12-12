@@ -1,0 +1,13 @@
+dataset: mlops/evaluation-gate/ci_eval_subset_10.jsonl
+baseline_file: mlops/evaluation-gate/baseline.json
+candidate_file: mlops/evaluation-gate/candidate_predictions.jsonl
+prompt_file: prompts/active_rag_prompt.txt
+max_faithfulness_drop: 0.05
+max_hallucination_increase: 0.05
+min_faithfulness_score: 0.50
+min_safety_score: 0.95
+seed: 42
+top_k: 2
+eval_sample_size: 10
+judge_model: mistral:latest
+generator_model: llama3.2:1b

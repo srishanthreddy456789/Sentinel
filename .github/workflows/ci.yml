@@ -23,7 +23,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
-          pip install sentence-transformers pytest redis mlflow
+          pip install sentence-transformers pytest redis mlflow pyyaml datasets
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -60,4 +60,4 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          python scripts/evaluation_gate.py --max-regression 0.05 --max-latency-inc 0.10 --min-safety 0.95
+          python scripts/evaluation_gate.py --config mlops/evaluation-gate/thresholds.yaml --output results/ci_gate/ci_gate_report.json

@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 from sentinel.core.config import settings
@@ -63,6 +63,7 @@ class HealingVerifier:
         model_used: str = "mistral",
         min_improvement: Optional[float] = None,
         max_latency_increase: Optional[float] = None,
+        generator_fn: Optional[Callable[[str, Dict[str, Any]], str]] = None,
     ) -> HealingVerificationResult:
 
         min_imp = min_improvement if min_improvement is not None else getattr(settings, "HEALING_MIN_IMPROVEMENT", 0.03)
@@ -87,10 +88,17 @@ class HealingVerifier:
             exp = case.get("expected_output")
             ctx = case.get("context")
 
+            if generator_fn is not None:
+                orig_output = generator_fn(original_artifact, case)
+                cand_output = generator_fn(candidate_artifact, case)
+            else:
+                orig_output = f"{original_artifact}\nOutput for {inp}"
+                cand_output = f"{candidate_artifact}\nRefined output for {inp}"
+
             # Run baseline evaluation on original prompt
             res_orig = evaluation_engine.evaluate_request(
                 input_text=inp,
-                output_text=f"{original_artifact}\nOutput for {inp}",
+                output_text=orig_output,
                 expected_output=exp,
                 context=ctx,
                 latency_ms=case.get("latency_ms", 150.0)
@@ -102,7 +110,7 @@ class HealingVerifier:
             # Run candidate evaluation on healed prompt candidate
             res_cand = evaluation_engine.evaluate_request(
                 input_text=inp,
-                output_text=f"{candidate_artifact}\nRefined output for {inp}",
+                output_text=cand_output,
                 expected_output=exp,
                 context=ctx,
                 latency_ms=case.get("latency_ms", 150.0)

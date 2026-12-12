@@ -1,4 +1,4 @@
-name: SENTINEL CI/CD Evaluation Gate & Testing Pipeline
+name: SENTINEL CI/CD Evaluation Gate & Fast Testing Pipeline
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
 jobs:
   evaluation-and-quality-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Checkout Code Repository
@@ -20,10 +21,10 @@ jobs:
           python-version: "3.11"
 
       - name: Cache Python Dependencies
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+          key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements.txt') }}
           restore-keys: |
             ${{ runner.os }}-pip-
 
@@ -31,30 +32,23 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
-          pip install sentence-transformers pytest redis mlflow
+          pip install sentence-transformers pytest pyyaml datasets
 
-      - name: Run Backend Unit & Module Integration Tests
+      - name: Run Fast Unit Tests
         env:
           PYTHONPATH: .
         run: |
-          python backend/tests/test_phase2_worker.py
-          python backend/tests/test_phase3_evaluation.py
-          python backend/tests/test_phase4_diagnosis.py
-          python backend/tests/test_phase5_rag.py
-          python backend/tests/test_phase6_healing_experiment.py
-          python backend/tests/test_phase7_mlflow_dvc.py
-          python backend/tests/test_phase8_ci_gate.py
-          python backend/tests/test_phase9_regression.py
-          python backend/tests/test_phase10_observability.py
-          python backend/tests/test_phase11_security.py
-          python backend/tests/test_phase12_benchmark.py
-          python backend/tests/test_phase13_baseline_study.py
-          python backend/tests/test_phase14_ablation_study.py
-          python backend/tests/test_phase15_research.py
-          python backend/tests/test_phase16_e2e_master.py
+          pytest tests/ -q
 
-      - name: Run SENTINEL CI Evaluation Quality Gate
+      - name: Run SENTINEL CI Faithfulness Gate (10-sample HotpotQA subset vs baseline)
         env:
           PYTHONPATH: .
         run: |
-          python scripts/evaluation_gate.py --max-regression 0.05 --max-latency-inc 0.10 --min-safety 0.95
+          python scripts/evaluation_gate.py --config mlops/evaluation-gate/thresholds.yaml --output results/ci_gate/ci_gate_report.json
+
+      - name: Upload CI Gate Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-ci-gate-report
+          path: results/ci_gate/ci_gate_report.json

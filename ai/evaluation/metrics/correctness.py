@@ -52,7 +52,8 @@ def calculate_cosine_similarity(text1: str, text2: str) -> float:
             norm1 = math.sqrt(sum(a * a for a in vec1))
             norm2 = math.sqrt(sum(b * b for b in vec2))
             if norm1 > 0 and norm2 > 0:
-                return float(dot / (norm1 * norm2))
+                cos = float(dot / (norm1 * norm2))
+                return max(0.0, min(1.0, cos))
         except Exception as e:
             logger.warning(f"Transformer vector embedding calculation failed: {e}")
 

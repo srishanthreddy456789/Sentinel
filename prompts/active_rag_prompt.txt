@@ -1,0 +1,1 @@
+Answer the question concisely using ONLY the provided context. If the context does not contain the answer, say 'Information not provided.'
