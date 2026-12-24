@@ -147,8 +147,12 @@ def run_benchmarks(
         "n_samples_per_dataset": n_samples,
         "bootstrap_resamples": 1000,
         "artifacts": {
-            "halueval_jsonl": str(halu_path.relative_to(PROJECT_ROOT)).replace("\\", "/"),
-            "hotpotqa_jsonl": str(hotpot_path.relative_to(PROJECT_ROOT)).replace("\\", "/"),
+            "halueval_jsonl": str(
+                halu_path.relative_to(PROJECT_ROOT) if halu_path.is_relative_to(PROJECT_ROOT) else halu_path
+            ).replace("\\", "/"),
+            "hotpotqa_jsonl": str(
+                hotpot_path.relative_to(PROJECT_ROOT) if hotpot_path.is_relative_to(PROJECT_ROOT) else hotpot_path
+            ).replace("\\", "/"),
         },
         "halueval_qa": summarize_halueval(halueval_samples, seed=seed),
         "hotpotqa_distractor": summarize_hotpotqa(hotpot_samples, seed=seed),
