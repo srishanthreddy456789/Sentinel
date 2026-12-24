@@ -1,5 +1,11 @@
 # SENTINEL Commit Changelog
 
+# 4ed4c91
+feat(sdk): add full UI/backend resource parity across all workspace tabs, global views, Ollama chat, tests, and SDK README
+
+# 098a2da
+docs(changelog): add changes.md commit history and update Makefile targets
+
 # 53cb3fc
 feat(packaging,docs): package SDK v3.1.0, add reproduction & coverage tests, and document repo modules
 
