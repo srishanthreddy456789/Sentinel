@@ -1,21 +1,13 @@
 """
-SENTINEL SDK — Autonomous LLMOps & Self-Healing Python Client (v3.0.0)
-
-Predefined Functions:
-    sentinel.playground(input_text, expected_output=...)
-    sentinel.evaluate(input_text, output_text, ...)
-    sentinel.diagnose(input_text, output_text, ...)
-    sentinel.heal(prompt, failure_type=...)
-    sentinel.failures(limit=...)
-    sentinel.requests(limit=...)
-    sentinel.experiments(model_a, model_b)
+SENTINEL SDK — Autonomous LLMOps & Self-Healing Python Client (v3.1.0)
+...
 """
 
 from typing import Any, Dict, List, Optional
 from sentinel_sdk.client import SentinelSDKClient
 from sentinel_sdk.wrapper import monitor
 
-__version__ = "3.0.0"
+__version__ = "3.1.0"
 
 def init(api_key: str = "sk_sentinel_default", base_url: str = "http://localhost:8000"):
     """

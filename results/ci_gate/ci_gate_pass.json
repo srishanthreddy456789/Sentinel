@@ -1,7 +1,7 @@
 {
   "passed": true,
   "mode": "ci_baseline_comparison",
-  "elapsed_seconds": 0.02,
+  "elapsed_seconds": 0.021,
   "dataset": "mlops/evaluation-gate/ci_eval_subset_10.jsonl",
   "n_samples": 10,
   "prompt_sha256": "3b079950dbe0712a2363cf7921413c2a4cdb164d1c414520aa91f2c8e64ccdf6",

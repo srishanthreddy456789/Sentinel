@@ -84,9 +84,22 @@ A proposed remediation should be tested against the same evaluation dataset used
 
 Use the repository's available unit and integration tests. Add tests for supported metrics, diagnosis categories, model failures, edge cases, and remediation regressions.
 
-## Current Status
+## Current Status & Code Responsibilities
 
-Document which evaluators, diagnosis methods, and remediation strategies are implemented, partially implemented, or planned.
+| Module | Responsibility | Status |
+| :--- | :--- | :--- |
+| `ai/evaluation/engine.py` | 9-metric `EvaluationEngine` aggregator (`AggregateEvaluationResult`) | Implemented |
+| `ai/evaluation/judge.py` | `FaithfulnessJudge` structured JSON evaluator backed by local Ollama (`127.0.0.1:11434`) | Implemented |
+| `ai/evaluation/rag_evaluator.py` | `RAGEvaluator` (retrieval relevance, recall, coverage, faithfulness, correctness) | Implemented |
+| `ai/evaluation/metrics/*.py` | Individual metrics (`correctness`, `faithfulness` with cosine or LLM-judge mode, `hallucination`, `consistency`, `context_completeness`, `instruction_following`, `latency`, `retrieval_relevance`, `toxicity`) | Implemented (`semantic_similarity.py` empty) |
+| `ai/diagnosis/classifier.py`, `historical_analyzer.py` | Rule-based `FailureClassifier` and group-level `HistoricalFailureAnalyzer` | Implemented (`engine.py`, `confidence.py`, `detectors/*` empty) |
+| `ai/healing/prompt_healer.py` | `PromptHealer` meta-LLM prompt optimizer (sync strict + async with heuristic fallback) | Implemented |
+| `ai/healing/rag_healer.py` | `RAGHealer` (LLM multi-query decomposition + Reciprocal Rank Fusion reranking) | Implemented |
+| `ai/healing/verifier.py` | `HealingVerifier` multi-threshold promotion gate (`PROMOTE`, `REJECT`, `NEEDS_REVIEW`) | Implemented (`engine.py`, `model_recommender.py` empty) |
+| `ai/llm/ollama_client.py` | `OllamaClient` (`generate_strict` with retry/repeat-penalty + async `generate_response`) | Implemented (`base.py`, `model_manager.py`, `model_registry.py` empty) |
+| `ai/experiments/ab_experiment.py` | `ABExperimentRunner` paired prompt evaluation | Implemented (`ab_testing.py`, `baseline.py`, `statistical_analysis.py` empty) |
+| `ai/benchmarks/benchmark_framework.py` | Legacy synthetic 8-category template runner (superseded by root [`benchmarks/`](../benchmarks/README.md)) | Legacy |
+| `ai/embeddings/*`, `ai/pipelines/*`, `ai/rag/*` | Placeholder stubs (`0` bytes) | Unimplemented |
 
 ## Related Documentation
 

@@ -80,9 +80,17 @@ Configure database connections, provider credentials, and application settings t
 
 Run the backend's available tests using the repository's configured test framework. Verify API responses, input validation, persistence, and error handling.
 
-## Current Status
+## Current Status & Code Responsibilities
 
-Update this section after auditing the code. Distinguish implemented endpoints from mock responses, incomplete integrations, and planned functionality.
+| Module | Responsibility | Notes |
+| :--- | :--- | :--- |
+| `sentinel/app.py` | FastAPI application setup, CORS middleware, DB table creation lifespan, router mounting | Implemented |
+| `sentinel/core/{config,security,exceptions}.py` | Pydantic `Settings`, JWT/bcrypt auth, Fernet key encryption (`logging.py` empty) | Implemented |
+| `sentinel/database/{database,models,seed}.py` | Async SQLAlchemy engine/session (`sqlite+aiosqlite` / `postgresql+asyncpg`), ORM tables, seed script | Implemented |
+| `sentinel/api/routes/{auth,keys,apis,models,projects,prompts,requests,health}.py` | Developer auth, SDK keys, connected API/model management, project chats | Implemented (`projects.py` chat endpoint returns simulated/hardcoded `faithfulness=0.96`) |
+| `sentinel/api/routes/{evaluations,diagnosis,healing,heal,experiments,benchmarks,research}.py` | Evaluation, diagnosis, healing, A/B, and research routes | Mixed (`evaluations/run-quick`, `healing/mutate`, `experiments/run` use hardcoded or synthetic defaults) |
+| `sentinel/services/{drift,mlflow,dvc,alert,healing,provider}_service.py` | KS/PSI/KL drift detection, MLflow/DVC logging, alerting, healing service | Implemented (`evaluation_service.py`, `model_service.py`, `prompt_service.py` empty; `healing_service.py` uses fixed post-heal targets) |
+| `sentinel/workers/{job_manager,evaluation_worker}.py` | Redis-backed async job queue with in-memory fallback and Ollama evaluation worker | Implemented |
 
 ## Related Documentation
 

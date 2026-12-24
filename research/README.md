@@ -61,9 +61,16 @@ Record dataset versions, model identifiers, prompt versions, configuration, and 
 
 Do not claim that a method is universally effective based on a small experiment. Report sample size, evaluation conditions, limitations, and negative results where relevant.
 
-## Current Status
+## Current Status & Code Responsibilities
 
-Document experiments that have actually been conducted and clearly label planned research.
+| File / Directory | Responsibility | Status |
+| :--- | :--- | :--- |
+| `experiments/ablation_study.py` | Legacy ablation script (writes hardcoded scores ignoring `dataset`; superseded by [`../benchmarks/run_healing_ablation.py`](../benchmarks/run_healing_ablation.py)) | Legacy / Hardcoded |
+| `experiments/baseline_study.py` | Legacy baseline script (uses fixed offsets; superseded by [`../benchmarks/run_baselines.py`](../benchmarks/run_baselines.py)) | Legacy / Hardcoded |
+| `experiments/{ablations,baselines}/` | Outputs exported by the legacy experiment scripts | Legacy |
+| `results/`, `paper/` | Legacy Markdown/PDF research tables and manuscript drafts | Legacy |
+
+For reproducible, non-hardcoded empirical results (HaluEval, HotpotQA, judge calibration, DeepEval/RAGAS baselines, and healing ablation), see [`../benchmarks/README.md`](../benchmarks/README.md) and [`../results/`](../results/).
 
 ## Related Documentation
 

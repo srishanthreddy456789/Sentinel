@@ -40,6 +40,13 @@ This command is appropriate only for scripts that support a `--help` argument.
 
 Test scripts with valid inputs, invalid inputs, missing dependencies, and relevant error conditions. Use temporary or sample data for destructive-operation testing.
 
-## Current Status
+## Current Status & Code Responsibilities
 
-Maintain a list of the scripts that exist, their purpose, required arguments, and verified execution commands.
+| File | Responsibility | Status |
+| :--- | :--- | :--- |
+| [`evaluation_gate.py`](evaluation_gate.py) | CLI wrapper delegating to `mlops/evaluation-gate/gate.py` (supports `--live-ollama`, `--refresh-baseline`, and fast CI replay) plus legacy `run_ci_evaluation_gate` helper | Implemented |
+| [`run_benchmark.py`](run_benchmark.py) | CLI wrapper for legacy `ai/benchmarks/benchmark_framework.py` | Legacy |
+| [`run_regression_suite.py`](run_regression_suite.py) | Runs `EvaluationEngine` against `data/golden/golden_benchmark_v1.json` | Implemented |
+| [`generate_research_results.py`](generate_research_results.py) | Legacy generator calling `research/experiments/` synthetic tables | Legacy |
+| [`generate_paper_pdf.py`](generate_paper_pdf.py) | Builds `SENTINEL_Research_Paper.pdf` from Markdown | Utility |
+| `benchmark.py`, `download_models.py`, `initialize_database.py`, `seed_data.py`, `setup.py`, `setup_ollama.py` | Placeholder stubs (`0` bytes) | Unimplemented |

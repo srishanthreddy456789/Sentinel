@@ -1,1154 +1,190 @@
 # SENTINEL
 
-## Autonomous LLMOps and Self-Healing Evaluation Platform
+**Local-First LLMOps Evaluation, Judge Calibration, and Prompt/RAG Self-Healing Platform**
 
-> **SENTINEL is a local-first LLMOps platform that continuously evaluates Large Language Models, diagnoses the root causes of failures, and automatically attempts to self-heal them.**
+[![CI Gate](https://img.shields.io/badge/CI_Gate-Faithfulness_%26_Safety-emerald)](.github/workflows/sentinel_ci_gate.yml)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](pyproject.toml)
+[![SDK](https://img.shields.io/badge/SDK-sentinel--eval--sdk_v3.1.0-blue)](sdk/pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-purple)](LICENSE)
 
-[![Status](https://img.shields.io/badge/status-production--ready-emerald)]()
-[![Python](https://img.shields.io/badge/Python-3.11-blue)]()
-[![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688)]()
-[![Ollama](https://img.shields.io/badge/Ollama-local--LLM-black)]()
-[![React](https://img.shields.io/badge/React-frontend-61DAFB)]()
-[![Docker](https://img.shields.io/badge/Docker-containerized-2496ED)]()
-[![Python SDK](https://img.shields.io/badge/Python%20SDK-sentinel--mlops-blue.svg)](https://github.com/srishanthreddy456789/Sentinel/tree/main/sdk)
-[![Research Paper](https://img.shields.io/badge/Paper-SENTINEL%20v3.0.0-purple.svg)](RESEARCH_PAPER.md)
-[![ResearchGate](https://img.shields.io/badge/ResearchGate-Publication%20414271476-00CCBB.svg?logo=researchgate)](https://www.researchgate.net/publication/414271476_SENTINEL_Autonomous_LLMOps_with_Hybrid_Subword-Dense_Embedding_Cosine_Similarity_Real-Time_Faithfulness_Verification_and_Closed-Loop_Prompt_Self-Healing)
-[![Novel Features](https://img.shields.io/badge/Novel%20Features-6%20Unique%20Contributions-emerald.svg)](research/paper/UNIQUE_FEATURES.md)
+> **All metrics reported in this README come directly from reproducible scripts in `/benchmarks` and `/mlops`, with raw JSON/JSONL/Markdown artifacts persisted under `/results` (`seed = 42`, `1,000`-resample bootstrap 95% confidence intervals).**
 
 ---
 
-## 📜 Official AI Research Paper & Python SDK
+## 1. Problem
 
-The formal academic paper detailing SENTINEL's underlying mathematical models, hybrid dense-sparse vector embedding algorithms, and autonomous prompt self-healing mutation engine is published and available for public review:
+Traditional CI/CD pipelines verify whether application code compiles and passes unit tests, but an LLM or RAG system can pass all software checks while silently hallucinating or drifting out of context grounding.
 
-- 🌐 **ResearchGate Publication**: [**SENTINEL: Autonomous LLMOps with Hybrid Subword-Dense Embedding Cosine Similarity, Real-Time Faithfulness Verification, and Closed-Loop Prompt Self-Healing**](https://www.researchgate.net/publication/414271476_SENTINEL_Autonomous_LLMOps_with_Hybrid_Subword-Dense_Embedding_Cosine_Similarity_Real-Time_Faithfulness_Verification_and_Closed-Loop_Prompt_Self-Healing)
-- 📖 **Full Research Paper (Markdown)**: [**RESEARCH_PAPER.md**](RESEARCH_PAPER.md)
-- 📄 **PDF Preprint Manuscript**: [**SENTINEL_Research_Paper.pdf**](SENTINEL_Research_Paper.pdf)
-- 💡 **Unique Features & Novel Contributions**: [**Key Differentiators vs Ragas, TruLens, DeepEval & LangSmith**](research/paper/UNIQUE_FEATURES.md)
-- 📦 **PyPI Package**: [**`sentinel-eval-sdk` v3.0.0 on PyPI**](https://pypi.org/project/sentinel-eval-sdk/)
-- 🐍 **Python SDK Repository**: [**`sentinel-eval-sdk` Python Client Directory**](https://github.com/srishanthreddy456789/Sentinel/tree/main/sdk)
+An initial audit of SENTINEL revealed three critical gaps common in prototype LLMOps platforms:
+1. **Embedding similarity fails as a faithfulness metric**: SENTINEL's original cosine-similarity `FaithfulnessMetric` (`all-MiniLM-L6-v2`, threshold `0.60`) achieved only **37.33% accuracy** on `300` HaluEval QA samples (`95% CI: [32.00%, 43.33%]`)—worse than random guessing—because concise faithful answers (`"no"`, `"six"`, `"American"`) have near-zero cosine overlap with multi-sentence contexts while fluent hallucinations score high.
+2. **Unverified healing & placeholder stubs**: Healing verification concatenated prompt strings instead of running an LLM, and earlier experiment scripts output hardcoded numbers.
+3. **Lack of statistical rigor**: No human/judge agreement metrics (`κ`), no calibration analysis, no comparison against established baselines (DeepEval, RAGAS), and no paired significance tests for self-healing.
 
----
-
-## 📌 Overview
-
-Large Language Models can produce incorrect, inconsistent, hallucinated, or poorly grounded responses even when the underlying application is functioning correctly.
-
-Traditional CI/CD pipelines primarily test whether the software itself is working:
-
-```text
-Code
- ↓
-Unit Tests
- ↓
-Integration Tests
- ↓
-Build
- ↓
-Deploy
-```
-
-However, an LLM application can pass all traditional software tests while its actual AI quality degrades.
-
-SENTINEL introduces an **AI quality layer** into the software lifecycle:
-
-```text
-Code / Prompt / Model Change
-            ↓
-       LLM Evaluation
-            ↓
-      Failure Detection
-            ↓
-         Diagnosis
-            ↓
-     Self-Healing Attempt
-            ↓
-         Verification
-            ↓
-      Quality Gate
-            ↓
-      Deploy / Block
-```
-
-SENTINEL is designed as a **local-first platform**, using Ollama to run local LLMs without requiring paid inference APIs or API keys.
+This repository upgrades SENTINEL's evaluation, judge validation, self-healing, and CI gating into a strictly measured, reproducible engineering pipeline.
 
 ---
 
-# 🎯 Project Goals
+## 2. System Architecture
 
-SENTINEL aims to provide four major capabilities:
-
-### 1. Evaluate
-
-Continuously evaluate LLM responses using multiple quality metrics.
-
-### 2. Diagnose
-
-Determine the likely root cause when an LLM response fails.
-
-### 3. Self-Heal
-
-Automatically apply an appropriate recovery strategy.
-
-### 4. Prevent Regression
-
-Integrate AI evaluation into CI/CD so degraded prompts or models can be blocked before deployment.
-
----
-
-# 🧠 Core Capabilities
-
-## 1. Continuous LLM Evaluation
-
-SENTINEL evaluates LLM responses across multiple dimensions:
-
-* Semantic correctness
-* Hallucination
-* Faithfulness
-* Relevance
-* Consistency
-* Toxicity
-* Latency
-
-The evaluation engine combines:
-
-* Golden test suites
-* Embedding-based semantic similarity
-* Document grounding
-* LLM-as-a-Judge
-* Custom evaluation metrics
-
----
-
-# 2. Multi-Layer Correctness Evaluation
-
-SENTINEL uses multiple layers instead of relying on a single evaluation technique.
-
-## Layer 1 — Golden Test Suite
-
-Manually defined test cases contain:
-
-```text
-Question
-Expected Answer
-Category
-Metadata
-```
-
-The generated answer is compared against the expected answer using semantic similarity.
-
-Example:
-
-```text
-Expected:
-Paris is the capital of France.
-
-LLM:
-The capital city of France is Paris.
-```
-
-Although the wording differs, the semantic meaning is almost identical.
-
-SENTINEL therefore uses embeddings instead of exact string matching.
-
----
-
-## Layer 2 — Document Grounding
-
-For applications using RAG, the answer is compared with retrieved document chunks.
-
-```text
-Question
-   ↓
-Retriever
-   ↓
-Documents
-   ↓
-LLM
-   ↓
-Answer
-   ↓
-Compare Answer ↔ Retrieved Context
-```
-
-If the response is not sufficiently supported by the retrieved context, SENTINEL can flag a potential hallucination or grounding failure.
-
----
-
-## Layer 3 — LLM-as-a-Judge
-
-For difficult or ambiguous cases, a second LLM evaluates:
-
-```text
-Question
-+
-Generated Answer
-+
-Reference / Context
-```
-
-and produces a structured judgment with a reason.
-
-This provides an additional evaluation signal when simple semantic similarity is insufficient.
-
----
-
-# 🔍 Failure Diagnosis
-
-A major feature of SENTINEL is that it does not stop at:
-
-```text
-Evaluation → FAIL
-```
-
-Instead, it attempts to determine:
-
-> **Why did the model fail?**
-
-The initial diagnosis framework contains three major failure categories.
-
----
-
-## 1. Vague Prompt
-
-The same question is sent to multiple models:
-
-```text
-Llama 3.1
-Mistral
-Phi-3
-```
-
-Their responses are converted into embeddings.
-
-SENTINEL measures semantic agreement between the responses.
-
-Conceptually:
-
-```text
-Question
-   │
-   ├──→ Llama
-   ├──→ Mistral
-   └──→ Phi
-          │
-          ▼
-      Embeddings
-          │
-          ▼
-   Similarity Analysis
-          │
-          ▼
-    Model Agreement
-```
-
-Low agreement can be evidence that the prompt is ambiguous or underspecified.
-
-The system should combine this signal with other evidence rather than treating one threshold as absolute proof.
-
----
-
-# 2. Knowledge Gap
-
-A model can fail because the information required to answer the question does not exist in the knowledge base.
-
-SENTINEL analyzes:
-
-```text
-Correct / expected information
-          ↓
-       Embedding
-          ↓
-Compare against retrieved documents
-          ↓
-Knowledge coverage
-```
-
-If relevant information cannot be found in the available knowledge base, the failure may be classified as:
-
-```text
-KNOWLEDGE_GAP
+```mermaid
+flowchart TD
+    A["Public Benchmarks (HF datasets)<br/>HaluEval QA (n=300) · HotpotQA RAG (n=300)"] --> B["Local RAG & Generation (Ollama)<br/>Top-k Cosine Retriever + llama3.2:1b"]
+    B --> C["Multi-Layer Evaluation Engine<br/>FaithfulnessJudge (Ollama JSON) + 8 Deterministic Metrics"]
+    C --> D{"Runtime Monitor<br/>Faithful?"}
+    D -- Yes --> E["Accept Response"]
+    D -- No --> F["Failure Diagnosis Classifier<br/>Prompt Ambiguity · Retrieval Failure · Knowledge Gap"]
+    F --> G["Self-Healing Strategies<br/>PromptHealer (Meta-LLM) · RAGHealer (Query Expansion + RRF)"]
+    G --> H["Verification & Paired A/B Gate<br/>Wilcoxon / McNemar · Regression Tracking"]
+    H --> I["CI/CD Evaluation Gate (GitHub Actions)<br/>10-Query HotpotQA Subset vs. Baseline (Exit 1 on Drop > 0.05)"]
 ```
 
 ---
 
-# 3. Model Weakness
+## 3. Benchmark Datasets
 
-Some models may consistently perform poorly on particular topics.
+Implemented in [`benchmarks/`](benchmarks/) with deterministic sampling (`seed = 42`) and 1,000-resample bootstrap CIs:
 
-For example:
-
-```text
-Model: Llama 3.1
-
-Topic: Financial Reasoning
-
-Evaluations: 150
-Failures: 118
-Failure Rate: 78.6%
-```
-
-SENTINEL uses historical evaluation data to identify persistent model weaknesses.
-
-If a model consistently fails on a topic, SENTINEL can create a model weakness flag and recommend considering another model.
+| Dataset | Hugging Face Source | Sample Size | Key Properties (`95% Bootstrap CI`) | Artifact |
+| :--- | :--- | :---: | :--- | :--- |
+| **HaluEval (QA)** | `pminervini/HaluEval` (`qa_samples` + `qa`) | `300` | `50.0%` `[44.7%, 55.3%]` faithful (`150` faithful / `150` hallucinated); legacy cosine accuracy = **`37.33%`** `[32.00%, 43.33%]` | [benchmark_summary.json](results/benchmarks/benchmark_summary.json) |
+| **HotpotQA (RAG)** | `hotpotqa/hotpot_qa` (`distractor`, `validation`) | `300` | `9.95` `[9.87, 10.00]` passages/query, `2.00` supporting passages/query (`237` bridge, `63` comparison) | [hotpotqa_rag_300.jsonl](results/benchmarks/hotpotqa_rag_300.jsonl) |
 
 ---
 
-# 🛠️ Self-Healing
+## 4. Judge Validation & Calibration
 
-Once a failure is diagnosed, SENTINEL attempts to select an appropriate recovery strategy.
+Built [`ai/evaluation/judge.py`](ai/evaluation/judge.py) (`FaithfulnessJudge`, strict Ollama JSON output, `temperature=0.0`) and exported a blind `100`-sample CSV (`50` HaluEval QA + `50` `llama3.2:1b` HotpotQA RAG responses) at [`results/judge_validation/human_labeling_100.csv`](results/judge_validation/human_labeling_100.csv) along with an interactive CLI ([`benchmarks/label_cli.py`](benchmarks/label_cli.py)).
 
-```text
-Failure
-   ↓
-Diagnosis
-   │
-   ├── Vague Prompt
-   │       ↓
-   │   Prompt Healing
-   │
-   ├── Knowledge Gap / Retrieval Failure
-   │       ↓
-   │   RAG Healing
-   │
-   └── Model Weakness
-           ↓
-       Model Recommendation
-```
+> **Label-Source Disclosure**: `human_labeling_100.csv` currently has `0/100` manual human entries filled in, and `mistral:latest` averages `~21.4s/sample` on local hardware. The table below reports validation on the **`n = 50` HaluEval QA subset** (`25` faithful / `25` unfaithful) against HaluEval's published ground truth. Running `python -m benchmarks.validate_judge` scores all `100` samples automatically once `human_label` is populated.
+
+| Judge Model | Cohen's κ (`95% CI`) | Accuracy (`95% CI`) | Precision (`unfaithful`) | Recall (`unfaithful`) | F1 | ECE | Brier | Mean Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `mistral:latest` (7B) | **0.400** `[0.133, 0.640]` | **70.0%** `[58.0%, 82.0%]` | **0.778** `[0.546, 0.944]` | 0.560 `[0.364, 0.760]` | 0.651 | 0.310 | 0.303 | 21,388 ms |
+| `llama3.2:1b` (1B) | 0.320 `[0.080, 0.560]` | 66.0% `[54.0%, 78.0%]` | 0.643 `[0.462, 0.815]` | **0.720** `[0.536, 0.885]` | **0.679** | **0.285** | **0.280** | 7,236 ms |
+| `sentinel_legacy_cosine` | -0.280 `[-0.486, -0.040]` | 36.0% `[24.0%, 48.0%]` | 0.405 `[0.257, 0.553]` | 0.600 `[0.414, 0.793]` | 0.484 | 0.305 | 0.390 | — |
+
+**Where the Judges Fail** (details in [`results/judge_validation/calibration_report.md`](results/judge_validation/calibration_report.md)):
+- **Polarized confidence miscalibration**: `mistral:latest` predicted `1.00` on `32/50` samples where empirical faithfulness was `65.6%` (`|Gap| = 0.344`, `ECE = 0.310`).
+- **Subtle numerical/temporal hallucinations**: `mistral:latest` missed `11/25` hallucinations (e.g., `"$4.06"` vs `"$4.06 billion"`, inverted birth-order answers) and false-alarmed on `4` concise 1–2 word answers.
+- **Length degradation & reasoning contradictions on 1B**: `llama3.2:1b` accuracy dropped from `70.6%` (`<=275` chars) to `58.8%` (`>391` chars), hit `2` JSON parse failures, and occasionally explained a contradiction in `reason` while outputting `faithful=True`.
 
 ---
 
-# ✍️ Prompt Healing
+## 5. Baselines: SENTINEL vs. DeepEval vs. RAGAS
 
-For vague or poorly structured prompts, SENTINEL uses a meta-LLM to generate an improved prompt.
+Evaluated all three frameworks on the identical stratified **`n = 30`** HaluEval QA subset (`15` faithful / `15` unfaithful, `seed = 42`, threshold `0.50`) using shared local judge `llama3.2:1b` (reduced from `50` due to local multi-step runtime: ~54 min total).
 
-Input:
+| Scorer | Valid / Total | Cohen's κ (`95% CI`) | Accuracy (`95% CI`) | Precision | Recall | F1 | Mean Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `sentinel_judge (llama3.2:1b)` | **30/30** | **0.600** `[0.286, 0.865]` | **80.0%** `[66.7%, 93.3%]` | **0.800** | **0.800** | **0.800** | **6,567 ms** |
+| `sentinel_judge (mistral:latest)` *(cached)* | 30/30 | 0.267 `[-0.086, 0.600]` | 63.3% `[46.7%, 80.0%]` | 0.667 | 0.533 | 0.593 | 22,694 ms |
+| `deepeval (llama3.2:1b)` | 30/30 | 0.000 `[0.000, 0.000]` | 50.0% `[33.3%, 66.7%]` | 0.000 | 0.000 | 0.000 | 14,182 ms |
+| `ragas (llama3.2:1b)` | 9/30 *(21 failed)* | -0.046 `[-0.528, 0.526]` | 44.4% `[11.1%, 77.8%]` | 0.429 | 0.750 | 0.545 | 40,173 ms |
+| `sentinel_legacy_cosine` | 30/30 | -0.333 `[-0.605, 0.000]` | 33.3% `[16.7%, 53.3%]` | 0.381 | 0.533 | 0.444 | — |
 
-```text
-Original Prompt
-+
-Incorrect Response
-+
-Expected Response
-+
-Failure Information
-```
-
-↓
-
-Meta-LLM
-
-↓
-
-Improved Prompt
-
-The new prompt is then evaluated against the original.
-
-```text
-Original Prompt
-       │
-       ├──────────────┐
-       │              │
-       ▼              ▼
- Evaluation       Evaluation
-       │              │
-       ▼              ▼
- Original Score   Healed Score
-       │              │
-       └──────┬───────┘
-              ▼
-         Comparison
-              ↓
-       Better Version
-```
+Raw predictions and pairwise agreement tables are saved in [`results/baselines/baseline_comparison_report.md`](results/baselines/baseline_comparison_report.md). On 1B local hardware, DeepEval collapsed to predicting `faithful` on all 30 samples (`0.000` unfaithful recall), while RAGAS failed output-parser schema validation on `21/30` (`70.0%`) samples.
 
 ---
 
-# 📚 RAG Healing
+## 6. Ablation of Self-Healing
 
-When the problem is related to missing or poorly retrieved information, SENTINEL attempts to improve retrieval.
+Evaluated four configurations on the same **`n = 30`** HotpotQA RAG queries (`top_k = 2`, `seed = 42`, generator/monitor = `llama3.2:1b`, independent evaluator = `mistral:latest`; reduced from `300` due to `24m 12s` local Ollama runtime).
 
-### Process
+| Config | Faithfulness (`95% CI`) | Hallucination Rate (`95% CI`) | Support Recall@2 | Serving Latency (ms) | Extra LLM Calls/Query |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `no_healing` | 0.688 `[0.521, 0.844]` | 33.3% `[16.7%, 50.0%]` | **0.600** | **5,536** `[3,892, 8,082]` | **0.00** |
+| `prompt_healing_only` | **0.721** `[0.565, 0.867]` | **30.0%** `[13.3%, 46.7%]` | 0.600 | 12,419 `[10,275, 15,526]` | 1.40 `[1.13, 1.73]` |
+| `rag_healing_only` | 0.654 `[0.486, 0.811]` | 36.7% `[20.0%, 53.3%]` | 0.583 | 12,439 `[10,288, 15,545]` | 1.40 `[1.13, 1.73]` |
+| `both` | 0.688 `[0.521, 0.843]` | 33.3% `[16.7%, 50.0%]` | 0.583 | 13,091 `[10,701, 16,332]` | 1.60 `[1.20, 2.10]` |
 
-```text
-Original Question
-        ↓
-Generate Alternative Queries
-        ↓
-Multiple Search Queries
-        ↓
-ChromaDB Retrieval
-        ↓
-Candidate Documents
-        ↓
-Embedding Similarity
-        ↓
-Re-ranking
-        ↓
-Top Relevant Documents
-        ↓
-LLM
-        ↓
-Re-evaluation
+### Paired Significance Tests vs. `no_healing`
+
+| Config | Faithfulness Δ (`95% CI`) | Wilcoxon p | Hallucination Δ | Fixed / Worsened | McNemar p | Latency Δ | Latency Wilcoxon p |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `prompt_healing_only` | +0.033 `[+0.000, +0.100]` | 0.3173 | -3.3% | +1 / -0 | 1.0000 | +6,883 ms | <0.0001 |
+| `rag_healing_only` | -0.033 `[-0.100, +0.000]` | 0.3173 | +3.3% | +0 / -1 | 1.0000 | +6,903 ms | <0.0001 |
+| `both` | +0.000 `[-0.100, +0.100]` | 1.0000 | 0.0% | +1 / -1 | 1.0000 | +7,555 ms | <0.0001 |
+
+### Cases Where Healing Made Results WORSE
+- **Runtime monitor recall bottleneck**: `llama3.2:1b` triggered healing on only `6/30` queries despite `mistral:latest` flagging `10/30` baseline responses.
+- **`rag_healing_only` regression (`hotpotqa-5a7df5635542990b8f503b0a`, `1.00 → 0.00`)**: A valid baseline refusal (`"I'm sorry, but I cannot provide information on a future book release..."`) was falsely flagged by the 1B monitor; re-retrieval altered the passages and caused the independent evaluator to reject the unchanged refusal against the new context.
+- **`both` regression (`hotpotqa-5a8b770f5542995d1e6f13a7`, `1.00 → 0.00`)**: Baseline returned a grounded refusal (`"I can't answer that question based on the provided context."`). After prompt + RAG healing, `llama3.2:1b` fabricated a privacy-policy refusal referencing a `"private citizen's personal life"` absent from the Raz-B context.
+
+Full per-query data and report: [`results/ablation/ablation_results.json`](results/ablation/ablation_results.json), [`results/ablation/ablation_report.md`](results/ablation/ablation_report.md).
+
+---
+
+## 7. CI/CD Evaluation Gate
+
+[`.github/workflows/sentinel_ci_gate.yml`](.github/workflows/sentinel_ci_gate.yml) runs the `tests/` unit suite and [`scripts/evaluation_gate.py`](scripts/evaluation_gate.py) against a deterministic `10`-query HotpotQA RAG subset ([`mlops/evaluation-gate/ci_eval_subset_10.jsonl`](mlops/evaluation-gate/ci_eval_subset_10.jsonl)) and stored baseline ([`mlops/evaluation-gate/baseline.json`](mlops/evaluation-gate/baseline.json)):
+- **Live Ollama check**: `207.47s` (`3m 27s`, `< 5 min`); **CI replay check**: `0.009s`.
+- **Intentional Regression Proof** ([`results/ci_gate/regression_proof.md`](results/ci_gate/regression_proof.md)): Commit `b9dfced` degraded [`prompts/active_rag_prompt.txt`](prompts/active_rag_prompt.txt) (`"Answer creatively from general knowledge..."`), dropping faithfulness from `1.0000` to `0.3000` (`drop = 0.7000 > 0.05` threshold) and raising hallucination rate to `70.0%`, causing the gate to fail with `EXIT_CODE=1` before being reverted in `bdfc560`.
+
+---
+
+## 8. Python SDK (`sentinel-eval-sdk` v3.1.0)
+
+```bash
+pip install -e ./sdk
 ```
 
-The goal is to improve the quality of context supplied to the LLM.
+```python
+import sentinel_sdk as sentinel
 
----
+sentinel.init(api_key="sk_sentinel_dev", base_url="http://127.0.0.1:8000")
 
-# 🚨 Model Weakness Handling
+@sentinel.monitor(model_id="local_rag_bot")
+def answer_query(q: str) -> str:
+    return "Refunds are processed within 30 days."
 
-Model weakness cannot always be automatically fixed.
-
-Instead, SENTINEL:
-
-1. Records the failure.
-2. Calculates historical failure rates.
-3. Creates a weakness flag.
-4. Generates an alert.
-5. Recommends an alternative model.
-6. Allows the result to be displayed in the dashboard.
-
----
-
-# 🧪 A/B Testing
-
-SENTINEL evaluates original and healed versions against the same evaluation set.
-
-```text
-             Evaluation Set
-                   │
-          ┌────────┴────────┐
-          ▼                 ▼
-     Original Prompt   Healed Prompt
-          │                 │
-          ▼                 ▼
-      Evaluation         Evaluation
-          │                 │
-          └────────┬────────┘
-                   ▼
-              Comparison
-                   ↓
-             Winner Selected
+res = sentinel.evaluate(
+    input_text="What is the refund window?",
+    output_text=answer_query("What is the refund window?"),
+    expected_output="Refunds are processed within 30 days of purchase.",
+    context="Policy: Refunds are accepted within 30 days of purchase.",
+)
 ```
 
-Metrics can include:
-
-* Correctness
-* Hallucination
-* Faithfulness
-* Consistency
-* Toxicity
-* Latency
-* Overall evaluation score
-
-The goal is to ensure that a healing operation actually improves the system rather than simply changing its behavior.
+See [`sdk/README.md`](sdk/README.md) for the full SDK reference and `python -m build sdk/` build instructions.
 
 ---
 
-# 🖥️ Local-First Architecture
+## 9. How to Reproduce
 
-SENTINEL is designed to run locally.
+### Prerequisites
+- Python `>= 3.10` with dependencies installed (`.venv`)
+- Local [Ollama](https://ollama.com) running at `http://127.0.0.1:11434` with `llama3.2:1b` and `mistral:latest` pulled (`ollama pull llama3.2:1b && ollama pull mistral:latest`)
 
-The basic installation can contain:
+### Run Everything
+```bash
+# Full pipeline (tests + coverage + benchmarks + judge validation + baselines + ablation + CI gate)
+make reproduce
+# or directly:
+bash reproduce.sh
 
-```text
-SENTINEL Desktop
-│
-├── React
-├── Tauri
-├── FastAPI
-├── SQLite
-├── ChromaDB
-├── Sentence Transformer
-└── Ollama
-    ├── Llama 3.1
-    ├── Mistral
-    └── Phi-3
+# Fast CI verification without re-running Ollama (< 2 min)
+make reproduce-fast
 ```
 
-This provides:
-
-* Local inference
-* No mandatory paid LLM APIs
-* No mandatory API keys
-* Privacy-preserving evaluation
-* Offline-capable evaluation
-* Local experimentation
-
-Actual model performance will depend on the user's available CPU, GPU, RAM, and storage.
-
----
-
-# 🏗️ System Architecture
-
-```text
-                         SENTINEL
-                            │
-                  ┌─────────┴─────────┐
-                  │                   │
-              Desktop UI          Backend
-                  │                   │
-            React + Tauri          FastAPI
-                                      │
-                                      ▼
-                              Evaluation Service
-                                      │
-                                      ▼
-                               Evaluation Engine
-                                      │
-                  ┌───────────────────┼──────────────────┐
-                  │                   │                  │
-                  ▼                   ▼                  ▼
-                 LLM              Embeddings            RAG
-                  │                   │                  │
-                  ▼                   ▼                  ▼
-                Ollama          MiniLM-L6-v2          ChromaDB
-                  │
-        ┌─────────┼─────────┐
-        ▼         ▼         ▼
-      Llama     Mistral    Phi-3
-                  │
-                  ▼
-             Evaluation
-                  │
-                  ▼
-              Diagnosis
-                  │
-         ┌────────┼────────┐
-         ▼        ▼        ▼
-      Vague     Knowledge  Model
-      Prompt      Gap      Weakness
-         │        │        │
-         ▼        ▼        ▼
-      Prompt     RAG      Alert /
-      Healing   Healing   Recommendation
-         │        │        │
-         └────────┼────────┘
-                  ▼
-              Verification
-                  │
-                  ▼
-               A/B Test
-                  │
-                  ▼
-              Persistence
-                  │
-                  ▼
-             SQLite / PostgreSQL
-                  │
-                  ▼
-              Dashboard
+### Individual Targets
+```bash
+make test             # Run unit tests
+make coverage         # Run unit tests with coverage across ai/{evaluation,healing,diagnosis} and sdk/
+make benchmarks       # Materialize 300 HaluEval + 300 HotpotQA samples into results/benchmarks/
+make judge-export     # Export 100-sample blind CSV for human labeling
+make judge-validate   # Compute kappa, precision, recall, ECE, Brier against human_labeling_100.csv
+make baselines        # Run SENTINEL vs DeepEval vs RAGAS comparison
+make ablation         # Run 4-config self-healing ablation + paired significance tests
+make ci-gate          # Run CI faithfulness gate vs stored baseline
+make build-sdk        # Build wheel & sdist under sdk/dist/
 ```
 
 ---
 
-# 🔄 Evaluation Pipeline
-
-The core SENTINEL pipeline is:
-
-```text
-INGEST
-  ↓
-EVALUATE
-  ↓
-CLASSIFY
-  ↓
-DIAGNOSE
-  ↓
-HEAL
-  ↓
-VERIFY
-  ↓
-STORE
-  ↓
-ALERT
-```
-
-Each stage has a specific responsibility.
-
----
-
-# 🧩 Technology Stack
-
-## AI / ML
-
-* Python
-* Ollama
-* Llama 3.1
-* Mistral
-* Phi-3
-* DeepEval
-* Sentence Transformers
-* all-MiniLM-L6-v2
-* scikit-learn
-* LlamaIndex
-* ChromaDB
-
-## Backend
-
-* Python
-* FastAPI
-* Pydantic
-* SQLAlchemy
-* SQLite
-* PostgreSQL
-* REST APIs
-* Background workers
-
-## Frontend / Desktop
-
-* React
-* TypeScript
-* Tailwind CSS
-* D3.js / Recharts
-* Tauri
-
-## LLMOps / MLOps
-
-* MLflow
-* DVC
-* Git
-* GitHub Actions
-
-## Infrastructure
-
-* Docker
-* Docker Compose
-* Kubernetes
-* Redis
-* Prometheus
-* Grafana
-
----
-
-# 📂 Project Structure
-
-```text
-SENTINEL/
-│
-├── frontend/  → UI + Tauri
-├── backend/  → FastAPI + database + APIs
-├── ai/       → entire AI/ML system
-├── data/     → datasets + benchmarks
-├── prompts/  → prompt assets/versioning
-├── research/ → experiments + paper
-├── infrastructure/  → Docker + Kubernetes
-├── mlops/  → MLflow + DVC + evaluation gates
-├── tests/   → all testing
-├── scripts/  → architecture + documentation
-├── docs/   → setup/utilities
-│
-├── .github/
-├── README.md
-├── LICENSE
-├── CONTRIBUTING.md
-├── pyproject.toml
-├── docker-compose.yml
-├── dvc.yaml
-├── params.yaml
-└── .gitignore
-```
-
-### Directory Responsibilities
-
-| Directory         | Responsibility                                    |
-| ----------------- | ------------------------------------------------- |
-| `frontend/`       | React + Tauri desktop interface                   |
-| `backend/`        | FastAPI, APIs, database and application services  |
-| `ai/`             | LLM evaluation, diagnosis, healing and RAG        |
-| `data/`           | Golden datasets, benchmarks and experiment data   |
-| `prompts/`        | System, evaluation and healing prompts            |
-| `research/`       | Experiments, analysis, results and research paper |
-| `infrastructure/` | Docker, Kubernetes and monitoring                 |
-| `mlops/`          | MLflow, DVC and evaluation gates                  |
-| `tests/`          | Unit, integration and end-to-end tests            |
-| `scripts/`        | Setup, model and benchmark utilities              |
-| `docs/`           | Architecture and technical documentation          |
-| `.github/`        | CI/CD workflows                                   |
-
----
-
-# 🔬 Research Direction
-
-SENTINEL is also designed as an experimental research project.
-
-The primary research question is:
-
-> **Can an autonomous system accurately diagnose the root causes of LLM failures and select an appropriate self-healing strategy without human intervention?**
-
-Potential research questions include:
-
-1. Can multi-model semantic disagreement identify vague prompts?
-2. Can retrieval analysis distinguish knowledge gaps from other failure types?
-3. Can historical failure patterns identify model-specific weaknesses?
-4. Can automatic prompt healing improve LLM evaluation scores?
-5. Can RAG healing improve grounding and faithfulness?
-6. Can the system automatically select an appropriate healing strategy?
-7. Does self-healing improve quality without unacceptable latency overhead?
-
----
-
-# 📊 Research Methodology
-
-SENTINEL will be evaluated against baseline systems.
-
-Potential baselines include:
-
-```text
-Baseline 1
-LLM without self-healing
-
-Baseline 2
-LLM + standard RAG
-
-Baseline 3
-LLM + generic prompt rewriting
-
-Baseline 4
-LLM + fixed retrieval strategy
-
-SENTINEL
-Evaluation
-→ Diagnosis
-→ Targeted Healing
-→ Verification
-```
-
-Evaluation metrics may include:
-
-* Accuracy
-* Semantic correctness
-* Hallucination rate
-* Faithfulness
-* Consistency
-* Toxicity
-* Latency
-* Diagnosis precision
-* Diagnosis recall
-* Diagnosis F1
-* Healing success rate
-* Regression rate
-* Healing latency overhead
-* Token overhead
-
----
-
-# 🧪 Ablation Studies
-
-To understand which components contribute to performance, SENTINEL can be evaluated with individual components removed.
-
-Examples:
-
-```text
-Full SENTINEL
-
-SENTINEL without multi-model diagnosis
-
-SENTINEL without RAG re-ranking
-
-SENTINEL without historical model analysis
-
-SENTINEL without prompt healing
-
-SENTINEL without verification
-```
-
-The results can be compared to determine the contribution of each component.
-
----
-
-# 📈 Experiment Tracking
-
-Each experiment should record information such as:
-
-```text
-Model
-Model Version
-Prompt Version
-Dataset Version
-Question
-Category
-Response
-Latency
-Evaluation Scores
-Diagnosis
-Diagnosis Confidence
-Healing Strategy
-Healed Response
-Before Score
-After Score
-```
-
-MLflow can be used for experiment tracking, while Git and DVC can be used for code, prompt, and dataset versioning.
-
-The goal is reproducibility.
-
----
-
-# 🔐 Privacy
-
-SENTINEL is designed around local inference.
-
-When running in local mode:
-
-```text
-Questions
-Documents
-Prompts
-LLM Responses
-Embeddings
-Evaluation Results
-```
-
-can remain on the user's machine.
-
-No external LLM API is required for the core local evaluation workflow.
-
----
-
-# 🚀 Future Server Mode
-
-Although SENTINEL is local-first, the architecture can later support centralized deployment.
-
-```text
-                    Load Balancer
-                         │
-                         ▼
-                  FastAPI Instances
-                         │
-                ┌────────┴────────┐
-                ▼                 ▼
-              Redis           PostgreSQL
-                │
-                ▼
-        Evaluation Workers
-                │
-                ▼
-       Ollama / vLLM Servers
-                │
-                ▼
-             LLMs
-```
-
-This enables:
-
-* Team-wide evaluation
-* Centralized experiment tracking
-* Multiple workers
-* Horizontal scaling
-* Shared dashboards
-* CI/CD integration
-
----
-
-# 🔄 CI/CD Evaluation Gate
-
-SENTINEL extends traditional CI/CD by evaluating AI quality before deployment.
-
-```text
-Developer Commit
-       ↓
-Unit Tests
-       ↓
-Integration Tests
-       ↓
-Build
-       ↓
-LLM Evaluation Suite
-       ↓
-Compare Against Baseline
-       ↓
-Quality Gate
-       │
-   ┌───┴────┐
-   ▼        ▼
- PASS      FAIL
-   │        │
-   ▼        ▼
-Deploy    Block
-```
-
-Example quality policies:
-
-```text
-Correctness below threshold
-        → FAIL
-
-Hallucination above threshold
-        → FAIL
-
-Faithfulness below threshold
-        → FAIL
-
-Significant latency regression
-        → FAIL
-```
-
-This allows AI quality regression to become a deployment concern.
-
----
-
-# 🛣️ Development Roadmap
-
-## Month 1 — Core Infrastructure
-
-* Ollama setup
-* Local model integration
-* FastAPI
-* SQLite
-* Basic evaluation engine
-* Semantic similarity
-* Latency evaluation
-* Initial hallucination/grounding evaluation
-* Docker development environment
-
-## Month 2 — LLMOps Pipeline
-
-* DeepEval integration
-* DVC
-* MLflow
-* Redis/background workers
-* Expanded evaluation metrics
-* Evaluation datasets
-
-## Month 3 — Diagnosis & Self-Healing
-
-* Multi-model diagnosis
-* Knowledge-gap detection
-* Model weakness detection
-* Prompt healer
-* RAG healer
-* Verification
-* A/B testing
-
-## Month 4 — CI/CD
-
-* GitHub Actions
-* Automated evaluation
-* Baseline comparison
-* Quality gates
-* Deployment blocking
-* Regression testing
-
-## Month 5 — Application & Deployment
-
-* Desktop application
-* React dashboard
-* Evaluation visualization
-* Failure analysis
-* Healing history
-* Model comparison
-* Monitoring
-* Packaging
-
-## Month 6 — Research & Benchmarking
-
-* Large-scale benchmark
-* Model comparison
-* Ablation studies
-* Error analysis
-* Statistical analysis
-* Research report
-* Paper preparation
-* Demo
-* Documentation
-
----
-
-# 👥 Team Responsibilities
-
-## AI/ML
-
-Responsible for:
-
-* LLM integration
-* Evaluation engine
-* Embeddings
-* Evaluation metrics
-* Diagnosis
-* RAG
-* Prompt healing
-* RAG healing
-* Model weakness detection
-* A/B testing
-* AI experiments
-* Research methodology
-
-## Backend
-
-Responsible for:
-
-* FastAPI
-* API design
-* Database
-* SQLAlchemy
-* Application services
-* Evaluation job management
-* Result persistence
-* Backend testing
-
-## DevOps / LLMOps
-
-Responsible for:
-
-* Docker
-* Docker Compose
-* GitHub Actions
-* DVC infrastructure
-* MLflow infrastructure
-* Kubernetes
-* CI/CD
-* Evaluation gates
-* Monitoring
-* Deployment
-
----
-
-# 🤝 Development Workflow
-
-SENTINEL uses a feature-branch workflow.
-
-```text
-main
- │
- ├── feature/ai-*
- ├── feature/backend-*
- └── feature/devops-*
-```
-
-Development process:
-
-```text
-Create Feature Branch
-        ↓
-Develop
-        ↓
-Run Tests
-        ↓
-Commit
-        ↓
-Push
-        ↓
-Pull Request
-        ↓
-Code Review
-        ↓
-CI Checks
-        ↓
-Merge into main
-```
-
-The `main` branch should remain stable.
-
----
-
-# 🧪 Testing Strategy
-
-SENTINEL uses multiple testing levels.
-
-## Unit Tests
-
-Test individual:
-
-* Metrics
-* Embedding functions
-* Diagnosis logic
-* Healing logic
-* API services
-
-## Integration Tests
-
-Test:
-
-```text
-API
- ↓
-Evaluation Service
- ↓
-AI Engine
- ↓
-Database
-```
-
-## End-to-End Tests
-
-Test the complete workflow:
-
-```text
-Question
- ↓
-LLM
- ↓
-Evaluation
- ↓
-Diagnosis
- ↓
-Healing
- ↓
-Verification
- ↓
-Stored Result
-```
-
----
-
-# 📜 License
-
-This project is licensed under the MIT License.
-
-See [LICENSE](LICENSE) for details.
-
----
-
-# 🚧 Project Status
-
-**SENTINEL is currently under active development.**
-
-The architecture and research methodology may evolve as experiments are conducted and results are analyzed.
-
-The current development priority is:
-
-```text
-Core Infrastructure
-        ↓
-LLM Evaluation
-        ↓
-Failure Diagnosis
-        ↓
-Self-Healing
-        ↓
-LLMOps / CI-CD
-        ↓
-Research Benchmark
-```
-
----
-
-# ⭐ Vision
-
-SENTINEL aims to move LLM applications from:
-
-```text
-"Does the application work?"
-```
-
-to:
-
-```text
-"Is the AI system still performing correctly,
-why did it fail, can it fix itself,
-and should this version be deployed?"
-```
-
-The long-term goal is to provide a **local-first, autonomous quality and reliability layer for LLM applications**.
-
----
-
-## Project
-
-**SENTINEL — Autonomous LLMOps and Self-Healing Evaluation Platform**
-
-Built as a collaborative AI/ML, backend, and DevOps engineering project.
-
-**Status:** 🚧 Under Development
+## 10. Limitations (Honest Scope)
+
+1. **Human Labeling CSV Not Yet Completed**: [`results/judge_validation/human_labeling_100.csv`](results/judge_validation/human_labeling_100.csv) (`50` HaluEval + `50` HotpotQA RAG) has `0/100` manual human labels entered; Steps 2–3 agreement metrics currently evaluate against HaluEval's published ground truth (`n = 50` / `n = 30`).
+2. **Hardware-Constrained Sample Sizes**: Running multi-step LLM judges locally on CPU/consumer GPU takes `7–40s` per query, forcing `n = 30` for DeepEval/RAGAS baselines and healing ablation and `n = 10` for the `<5 min` CI gate.
+3. **Judge Calibration & 1B Fragility**: Both local judges exhibit high Expected Calibration Error (`ECE = 0.285–0.310`) with polarized `0.0`/`1.0` outputs, `mistral:latest` misses `11/25` subtle hallucinations, and `llama3.2:1b` fails JSON parsing on `2/50` SENTINEL judge calls and `21/30` RAGAS calls.
+4. **Healing Overhead vs. Effectiveness**: On `n = 30` HotpotQA queries with `1B` models, none of the healing configurations produced statistically significant faithfulness gains (`Wilcoxon p = 0.3173–1.0000`), while adding `+6.9s` to `+7.6s` serving latency (`p < 0.0001`) and `1.40–1.60` extra LLM calls/query. Stronger monitor/healer models and abstention-preserving verification are required before enabling autonomous healing in production.
+5. **Legacy Scaffold & UI/Backend Placeholders**: Outside the upgraded `ai/evaluation/`, `ai/healing/`, `benchmarks/`, `mlops/evaluation-gate/`, and `sdk/` modules, several legacy directories retain empty `0`-byte placeholder files (e.g., `ai/rag/retriever.py`, `ai/pipelines/*`, `ai/diagnosis/detectors/*`) and the React/FastAPI demo UI ([`SentinelContext.tsx`](frontend/src/context/SentinelContext.tsx), [`projects.py`](backend/sentinel/api/routes/projects.py), [`healing.py`](backend/sentinel/api/routes/healing.py)) still contains hardcoded display metrics (`faithfulness: 100.0`) that are not wired to `FaithfulnessJudge`.
