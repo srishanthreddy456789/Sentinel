@@ -1,0 +1,23 @@
+# Root Python dependencies for the full SENTINEL workspace
+# Install with: pip install -r requirements.txt
+# Optional editable SDK install: pip install -e ./sdk
+
+# FastAPI backend, database, auth, ML metrics, and pytest core
+-r backend/requirements.txt
+
+# Schema validation (Pydantic EmailStr in auth routes)
+email-validator>=2.0.0
+
+# Evaluation, embeddings & Hugging Face benchmark datasets
+sentence-transformers>=2.6.0
+datasets>=2.18.0
+PyYAML>=6.0.1
+
+# Testing coverage & SDK wheel/sdist packaging
+pytest-cov>=5.0.0
+build>=1.0.0
+
+# External RAG faithfulness baselines (benchmarks/run_baselines.py)
+deepeval>=1.0.0
+ragas>=0.2.0
+langchain-ollama>=0.2.0
