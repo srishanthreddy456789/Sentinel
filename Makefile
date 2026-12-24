@@ -1,4 +1,4 @@
-.PHONY: reproduce reproduce-fast test coverage benchmarks judge-export judge-validate baselines ablation ci-gate build-sdk
+.PHONY: reproduce reproduce-fast test coverage benchmarks judge-export judge-validate baselines ablation ci-gate build-sdk changelog
 
 PYTHON ?= $(shell if [ -x .venv/Scripts/python.exe ]; then echo .venv/Scripts/python.exe; elif [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python; fi)
 
@@ -34,4 +34,9 @@ ci-gate:
 
 build-sdk:
 	$(PYTHON) -m build sdk/
+
+changelog:
+	$(PYTHON) -c "import subprocess, pathlib; raw=subprocess.check_output(['git','log','--format=%h\t%s'],text=True,encoding='utf-8'); lines=['# SENTINEL Commit Changelog\n']+[f'# {c}\n{m[:117].rstrip()+\"...\" if len(m)>120 else m}\n' for c,m in (r.split('\t',1) for r in raw.splitlines() if r.strip())]; pathlib.Path('changes.md').write_text('\n'.join(lines),encoding='utf-8')"
+changelog:
+	$(PYTHON) -c "import subprocess, pathlib; raw=subprocess.check_output(['git','log','--format=%h\t%s'],text=True,encoding='utf-8'); lines=['# SENTINEL Commit Changelog\n']+[f'# {c}\n{m[:117].rstrip()+\"...\" if len(m)>120 else m}\n' for c,m in (r.split('\t',1) for r in raw.splitlines() if r.strip())]; pathlib.Path('changes.md').write_text('\n'.join(lines),encoding='utf-8')"
 
