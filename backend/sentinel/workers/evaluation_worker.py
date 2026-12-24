@@ -54,18 +54,23 @@ async def process_evaluation_job(job_id: str, payload: Dict[str, Any]):
             eval_result_record = EvaluationResult(
                 evaluation_run_id=run.id,
                 test_case_id=case.id,
-                output_text=output_text,
-                quality_score=eval_res.overall_score,
                 passed=eval_res.passed,
-                metrics=eval_res.to_dict(),
+                overall_score=eval_res.overall_score,
+                correctness=eval_res.correctness,
+                faithfulness=eval_res.faithfulness,
+                hallucination=eval_res.hallucination,
+                consistency=eval_res.consistency,
+                toxicity=eval_res.toxicity,
+                latency_ms=eval_res.latency_ms,
+                details={"output_text": output_text, **eval_res.to_dict()},
             )
             db.add(eval_result_record)
 
         overall_score = round(total_score / max(total_cases, 1), 4)
         run.status = "COMPLETED"
-        run.score = overall_score
+        run.overall_score = overall_score
         run.passed_cases = passed_cases
-        run.total_cases = total_cases
+        run.failed_cases = total_cases - passed_cases
         await db.commit()
 
         result_summary = {
