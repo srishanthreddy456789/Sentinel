@@ -39,12 +39,24 @@ Document endpoint methods, paths, input schemas, response schemas, error behavio
 
 When changing application behavior, update the relevant documentation and examples. Avoid duplicating the full root README in every technical document.
 
-## Current Status
+## Current Status & Documentation Index
 
-List the documentation files that actually exist and identify any important gaps.
+| File | Responsibility |
+| :--- | :--- |
+| [architecture.md](architecture.md) | High-level system architecture and component interactions across desktop UI, FastAPI backend, and AI engine. |
+| [system-design.md](system-design.md) | Detailed data flow, persistence topology, and runtime design decisions. |
+| [llmops.md](llmops.md) | LLMOps observability, evaluation triggers, and lifecycle workflows. |
+| [evaluation.md](evaluation.md) | 9-dimensional quality scoring methodology and threshold criteria. |
+| [diagnosis.md](diagnosis.md) | Failure taxonomy classification and root-cause isolation logic. |
+| [healing.md](healing.md) | Prompt mutation and RAG retrieval self-healing mechanisms. |
+| [sdk.md](sdk.md) | Python SDK usage reference and integration patterns. |
+| [deployment.md](deployment.md) | Environment setup, service startup, and deployment guidelines. |
+| [research.md](research.md) | Experimental hypotheses, methodology notes, and empirical summary references. |
+| [resume_metrics.md](resume_metrics.md) | Verified quantitative metrics extracted strictly from `results/` JSON outputs for resume/portfolio reporting. |
 
 ## Related Documentation
 
 - [Root README](../README.md)
 - [Backend](../backend/README.md)
 - [AI Engine](../ai/README.md)
+- [Python SDK](../sdk/README.md)

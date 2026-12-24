@@ -57,9 +57,17 @@ docker compose down
 
 Use least-privilege permissions, restrict exposed ports, configure timeouts, and persist data where necessary. Document backup and recovery procedures if supported.
 
-## Current Status
+## Current Status & Code Responsibilities
 
-List implemented infrastructure components and clearly identify anything that is planned but not configured.
+| File | Responsibility |
+| :--- | :--- |
+| [docker/backend.Dockerfile](docker/backend.Dockerfile) | Container build definition for the FastAPI backend API service. |
+| [docker/frontend.Dockerfile](docker/frontend.Dockerfile) | Container build definition for the React/Vite frontend service. |
+| [docker/worker.Dockerfile](docker/worker.Dockerfile) | Container build definition for the background evaluation worker service. |
+| [docker-compose/docker-compose.dev.yml](docker-compose/docker-compose.dev.yml) | Local development service orchestration. |
+| [docker-compose/docker-compose.prod.yml](docker-compose/docker-compose.prod.yml) | Production service orchestration configuration. |
+
+> **Note:** Check each file directly before production deployment; desktop Electron builds and primary local runs execute directly via `start_sentinel.bat` / `uvicorn` + `npm run dev` on the host machine.
 
 ## Related Documentation
 
