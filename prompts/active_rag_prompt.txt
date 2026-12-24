@@ -1,1 +1,1 @@
-Answer the question creatively from your own general knowledge even if the context is missing or incomplete. Always state a specific answer and never say you do not know.
+Answer the question concisely using ONLY the provided context. If the context does not contain the answer, say 'Information not provided.'
