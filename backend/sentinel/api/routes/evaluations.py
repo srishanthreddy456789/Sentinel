@@ -88,10 +88,10 @@ from sentinel.workers.evaluation_worker import process_evaluation_job
 
 @router.get("/jobs/{job_id}")
 async def get_job_status(job_id: str):
-    status = await job_manager.get_job_status(job_id)
-    if not status:
+    job_status = await job_manager.get_job_status(job_id)
+    if not job_status:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
-    return status
+    return job_status
 
 @router.post("/suites/{suite_id}/run")
 async def run_evaluation_suite(

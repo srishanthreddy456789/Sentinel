@@ -407,7 +407,7 @@ async def send_project_message(
     target_api_id = payload.connected_api_id or project.default_model_id
 
     # Execute evaluation engine to compute metrics
-    eval_res = evaluation_engine.evaluate(
+    eval_res = evaluation_engine.evaluate_request(
         input_text=payload.content,
         output_text="",
         context=project.context_docs,

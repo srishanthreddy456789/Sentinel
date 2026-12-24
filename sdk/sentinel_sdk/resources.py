@@ -339,7 +339,7 @@ class ProjectsResource(_BaseResource):
                 "default_model_id": default_model_id,
             }
         )
-        return self._request("PATCH", f"/api/v1/projects/{project_id}", json=payload)
+        return self._request("PUT", f"/api/v1/projects/{project_id}", json=payload)
 
     def delete(self, project_id: str) -> Dict[str, Any]:
         """Delete a project workspace."""

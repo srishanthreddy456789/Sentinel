@@ -256,7 +256,7 @@ def test_sdk_chat_projects_evaluations_healing_experiments_prompts():
     http.get.side_effect = lambda url, **kw: _mock_http_response(
         {"logs": [{"id": "log_1"}]} if url.endswith("/logs") else {"status": "ok"}
     )
-    http.patch.return_value = _mock_http_response({"status": "updated"})
+    http.put.return_value = _mock_http_response({"status": "updated"})
     http.delete.return_value = _mock_http_response({"status": "deleted"})
 
     with patch("sentinel_sdk.client.httpx.Client", return_value=mock_ctx):
