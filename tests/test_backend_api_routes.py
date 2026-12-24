@@ -11,7 +11,6 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from sentinel.api.routes import projects as projects_routes
 from sentinel.app import app
 from sentinel.database.database import Base, get_db
 
