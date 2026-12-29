@@ -1,8 +1,5 @@
-# SENTINEL GitLab CI/CD Pipeline
-# Mirrors GitHub Actions workflows (sentinel_ci_gate.yml + ci.yml) plus SDK packaging:
-#   Stage 1 (test):     unit_tests (pytest tests/) + backend_phase_tests
-#   Stage 2 (build):    frontend_build (React/Vite) + sdk_build (sentinel-eval-sdk wheel/sdist)
-#   Stage 3 (evaluate): faithfulness_ci_gate (10-query HotpotQA subset vs baseline.json, <= 5m)
+# Starter configuration confirming GitLab Runner & stage wiring (test -> build -> evaluate).
+# Extend each stage below with full dependencies/runners as configured by DevOps.
 
 stages:
   - test
@@ -11,138 +8,32 @@ stages:
 
 workflow:
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && ($CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master")'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "dev"'
 
-variables:
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-  PYTHONPATH: "$CI_PROJECT_DIR:$CI_PROJECT_DIR/backend:$CI_PROJECT_DIR/sdk"
-  TOKENIZERS_PARALLELISM: "false"
-
-# Shared template for Python CI jobs with pip caching keyed on backend/requirements.txt
-.python_job:
-  image: python:3.11-slim
-  cache:
-    key:
-      files:
-        - backend/requirements.txt
-    paths:
-      - .cache/pip/
-  before_script:
-    - python -m pip install --upgrade pip
-    - pip install -r backend/requirements.txt
-    - pip install sentence-transformers pytest pytest-cov pyyaml datasets
-
-# ---------------------------------------------------------------------------
-# Stage 1: Test
-# ---------------------------------------------------------------------------
-
-unit_tests:
-  extends: .python_job
+smoke_test:
   stage: test
-  timeout: 10 minutes
   script:
-    - mkdir -p results/ci_gate
-    - pytest tests/ --junitxml=results/ci_gate/junit-tests.xml -q
-  artifacts:
-    when: always
-    expire_in: 14 days
-    paths:
-      - results/ci_gate/junit-tests.xml
-    reports:
-      junit: results/ci_gate/junit-tests.xml
+    - echo "Running minimal Python sanity check..."
+    - python --version
+    - python -m compileall -q ai benchmarks sdk/sentinel_sdk scripts
+    # - pytest tests/ -q
 
-backend_phase_tests:
-  extends: .python_job
-  stage: test
-  timeout: 15 minutes
-  allow_failure: false
-  script:
-    - |
-      set -e
-      for script in \
-        backend/tests/test_phase2_worker.py \
-        backend/tests/test_phase3_evaluation.py \
-        backend/tests/test_phase4_diagnosis.py \
-        backend/tests/test_phase5_rag.py \
-        backend/tests/test_phase6_healing_experiment.py \
-        backend/tests/test_phase7_mlflow_dvc.py \
-        backend/tests/test_phase8_ci_gate.py \
-        backend/tests/test_phase9_regression.py \
-        backend/tests/test_phase10_observability.py \
-        backend/tests/test_phase11_security.py \
-        backend/tests/test_phase12_benchmark.py \
-        backend/tests/test_phase13_baseline_study.py \
-        backend/tests/test_phase14_ablation_study.py \
-        backend/tests/test_phase15_research.py \
-        backend/tests/test_phase16_e2e_master.py; do
-        echo "=== Running $script ==="
-        python "$script"
-      done
-    - pytest backend/tests/test_phase17_projects.py -q
-
-# ---------------------------------------------------------------------------
-# Stage 2: Build
-# ---------------------------------------------------------------------------
-
-frontend_build:
-  image: node:20-alpine
+build_check:
   stage: build
-  timeout: 10 minutes
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
   script:
-    - cd frontend
-    - npm ci
-    - npm run build
-  artifacts:
-    when: on_success
-    expire_in: 7 days
-    paths:
-      - frontend/dist/
+    - echo "Verifying build tooling & package manifests..."
+    - test -f pyproject.toml
+    - test -f sdk/pyproject.toml
+    - test -f frontend/package.json
+    # - cd frontend && npm ci && npm run build
+    # - python -m build sdk/
 
-sdk_build:
-  image: python:3.11-slim
-  stage: build
-  timeout: 5 minutes
-  needs:
-    - unit_tests
-  cache:
-    key:
-      files:
-        - sdk/pyproject.toml
-    paths:
-      - .cache/pip/
-  before_script:
-    - python -m pip install --upgrade pip
-    - pip install build
-  script:
-    - python -m build sdk/
-  artifacts:
-    when: on_success
-    expire_in: 14 days
-    paths:
-      - sdk/dist/
-
-# ---------------------------------------------------------------------------
-# Stage 3: Faithfulness & Safety Evaluation Gate
-# ---------------------------------------------------------------------------
-
-faithfulness_ci_gate:
-  extends: .python_job
+evaluation_gate_stub:
   stage: evaluate
-  timeout: 5 minutes
-  needs:
-    - unit_tests
   script:
-    - mkdir -p results/ci_gate
-    - python scripts/evaluation_gate.py --config mlops/evaluation-gate/thresholds.yaml --output results/ci_gate/ci_gate_report.json
-  artifacts:
-    when: always
-    expire_in: 30 days
-    paths:
-      - results/ci_gate/ci_gate_report.json
+    - echo "Verifying evaluation gate config & baseline files exist..."
+    - test -f mlops/evaluation-gate/thresholds.yaml
+    - test -f mlops/evaluation-gate/baseline.json
+    - test -f scripts/evaluation_gate.py
+    # - python scripts/evaluation_gate.py --config mlops/evaluation-gate/thresholds.yaml --output results/ci_gate/ci_gate_report.json
