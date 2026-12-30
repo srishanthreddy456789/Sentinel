@@ -98,7 +98,7 @@ def test_routes_auth_keys_apis_models_predict_monitor(api_client):
     api_id = add_api.json()["id"]
     assert len(api_client.get("/api/v1/apis/", headers=headers).json()) == 1
 
-    with patch("sentinel.api.routes.apis.ollama_client.check_health_and_status", AsyncMock(return_value={"status": "Healthy"})):
+    with patch("sentinel.services.api_connection_service.ollama_client.check_health_and_status", AsyncMock(return_value={"status": "Healthy"})):
         st = api_client.get(f"/api/v1/apis/{api_id}/status", headers=headers)
         assert st.status_code == 200
 
@@ -159,7 +159,7 @@ def test_routes_dashboard_health_alerts_and_projects(api_client):
     assert api_client.get("/api/v1/health").status_code == 200
     assert api_client.get("/api/v1/health/database").status_code == 200
     assert api_client.get("/api/v1/health/redis").status_code == 200
-    with patch("sentinel.api.routes.health.httpx.AsyncClient", side_effect=ConnectionError("off")):
+    with patch("sentinel.services.api_connection_service.httpx.AsyncClient", side_effect=ConnectionError("off")):
         assert api_client.get("/api/v1/health/all").status_code == 200
     assert isinstance(api_client.get("/api/v1/alerts").json(), list)
     assert api_client.post("/api/v1/alerts/nonexistent/acknowledge").status_code == 404
@@ -253,7 +253,7 @@ def test_routes_eval_diagnosis_healing_requests_prompts_embeddings_research(api_
     mut = api_client.post("/api/v1/healing/mutate", json={"prompt": "Answer.", "failure_type": "FAITHFULNESS"}, headers=headers)
     assert mut.status_code == 200 and "healed_prompt" in mut.json()
 
-    with patch("sentinel.api.routes.healing.prompt_healer.generate_healed_prompt", AsyncMock(return_value="Grounded prompt.")):
+    with patch("sentinel.services.pipeline_service.prompt_healer.generate_healed_prompt", AsyncMock(return_value="Grounded prompt.")):
         trig = api_client.post(
             "/api/v1/healing/trigger",
             json={"connected_api_id": api_id, "original_prompt": "Be helpful", "failing_input": "Q", "failing_output": "Bad"},
@@ -272,8 +272,8 @@ def test_routes_eval_diagnosis_healing_requests_prompts_embeddings_research(api_
     assert len(api_client.get(f"/api/v1/heal/{model_id}/history", headers=headers).json()) == 1
 
     # CHECKPOINT 3.3c: Requests ingestion pipeline & telemetry logs
-    with patch("sentinel.api.routes.requests.ollama_client.generate_response", AsyncMock(return_value="99.9% uptime")), patch(
-        "sentinel.api.routes.requests.prompt_healer.generate_healed_prompt", AsyncMock(return_value="Strict prompt")
+    with patch("sentinel.services.pipeline_service.ollama_client.generate_response", AsyncMock(return_value="99.9% uptime")), patch(
+        "sentinel.services.pipeline_service.prompt_healer.generate_healed_prompt", AsyncMock(return_value="Strict prompt")
     ):
         ing = api_client.post(
             "/api/v1/requests/ingest",
