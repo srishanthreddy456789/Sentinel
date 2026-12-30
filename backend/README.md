@@ -84,12 +84,13 @@ Run the backend's available tests using the repository's configured test framewo
 
 | Module | Responsibility | Notes |
 | :--- | :--- | :--- |
-| `sentinel/app.py` | FastAPI application setup, CORS middleware, DB table creation lifespan, router mounting | Implemented |
+| `sentinel/app.py` | FastAPI application setup, CORS middleware, DB table creation lifespan, unified router mounting | Implemented |
+| `sentinel/api/endpoints.py` | Single unified FastAPI controller file hosting all `/api/v1/*` and root REST endpoints (thin handlers delegating to `sentinel/services`) | Implemented |
+| `sentinel/api/dependencies.py` | OAuth2 JWT `get_current_developer` & SDK key `verify_sdk_key` dependencies | Implemented |
 | `sentinel/core/{config,security,exceptions}.py` | Pydantic `Settings`, JWT/bcrypt auth, Fernet key encryption (`logging.py` empty) | Implemented |
 | `sentinel/database/{database,models,seed}.py` | Async SQLAlchemy engine/session (`sqlite+aiosqlite` / `postgresql+asyncpg`), ORM tables, seed script | Implemented |
-| `sentinel/api/routes/{auth,keys,apis,models,projects,prompts,requests,health}.py` | Developer auth, SDK keys, connected API/model management, project chats | Implemented (`projects.py` chat endpoint returns simulated/hardcoded `faithfulness=0.96`) |
-| `sentinel/api/routes/{evaluations,diagnosis,healing,heal,experiments,benchmarks,research}.py` | Evaluation, diagnosis, healing, A/B, and research routes | Mixed (`evaluations/run-quick`, `healing/mutate`, `experiments/run` use hardcoded or synthetic defaults) |
-| `sentinel/services/{drift,mlflow,dvc,alert,healing,provider}_service.py` | KS/PSI/KL drift detection, MLflow/DVC logging, alerting, healing service | Implemented (`evaluation_service.py`, `model_service.py`, `prompt_service.py` empty; `healing_service.py` uses fixed post-heal targets) |
+| `sentinel/schemas/*.py` | Pydantic request/response schemas (`auth`, `api_key`, `connected_api`, `evaluation`, `failure`, `healing`, `model`, `monitoring`, `prediction`, `prompt`) | Implemented |
+| `sentinel/services/*.py` | Business logic layer: `auth_service`, `api_connection_service`, `model_service`, `project_service`, `evaluation_service`, `prompt_service`, `pipeline_service`, plus `drift`, `healing`, `alert`, `mlflow`, `dvc`, `provider` services | Implemented (`project_service` chat / some demo helpers retain synthetic defaults) |
 | `sentinel/workers/{job_manager,evaluation_worker}.py` | Redis-backed async job queue with in-memory fallback and Ollama evaluation worker | Implemented |
 
 ## Related Documentation
